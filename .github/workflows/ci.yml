@@ -32,8 +32,11 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo install tauri-driver --locked --version 2.2.0
       - run: npm run build -- --debug --no-bundle
-      - run: xvfb-run -a -s "-screen 0 1280x900x24" npm run e2e
-        env: { SCREENSHOTS: screenshots }
+      - run: dbus-run-session -- xvfb-run -a -s "-screen 0 1280x900x24" npm run e2e
+        env:
+          SCREENSHOTS: screenshots
+          # There is no graphics card on the runner.
+          WEBKIT_DISABLE_DMABUF_RENDERER: 1
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: screenshots, path: screenshots, if-no-files-found: ignore }

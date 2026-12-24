@@ -65,6 +65,7 @@ fn a05_no_password_on_disk() {
     let db = Db::open(dir.path()).unwrap();
     let input = AccountInput { password: Some("hunter2-secret".into()), ..account("s1", 25) };
     db.save_account(&input, &Secrets::memory()).unwrap();
+    drop(db); // Windows does not let anyone read the files while they are locked.
     for file in std::fs::read_dir(dir.path()).unwrap().flatten() {
         let bytes = std::fs::read(file.path()).unwrap();
         assert!(!bytes.windows(14).any(|w| w == b"hunter2-secret"), "{:?}", file.path());

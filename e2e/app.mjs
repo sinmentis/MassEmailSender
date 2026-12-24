@@ -8,8 +8,8 @@ const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
 const exe = process.platform === "win32" ? ".exe" : "";
 export const binary = resolve(process.env.MES_BINARY ?? `target/debug/mass-email-sender${exe}`);
 
-async function call(method, path, body) {
-  const options = { method, body: body && JSON.stringify(body), signal: AbortSignal.timeout(30_000) };
+async function call(method, path, body, limit = 30_000) {
+  const options = { method, body: body && JSON.stringify(body), signal: AbortSignal.timeout(limit) };
   const reply = await fetch(DRIVER + path, options).catch((e) => {
     throw new Error(`${method} ${path}: ${e.message}`);
   });
@@ -43,7 +43,9 @@ export class App {
         await sleep(100);
       }
     }
-    const session = await call("POST", "/session", { capabilities: { alwaysMatch: { "tauri:options": { application: binary } } } });
+    // The first start on a fresh machine can take much longer than the later ones.
+    const capabilities = { alwaysMatch: { "tauri:options": { application: binary } } };
+    const session = await call("POST", "/session", { capabilities }, 120_000);
     app.session = `/session/${session.sessionId}`;
     return app;
   }
