@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LINUX_PACKAGES: libwebkit2gtk-4.1-dev librsvg2-dev patchelf
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update && sudo apt-get install -y $LINUX_PACKAGES webkit2gtk-driver xvfb
+        timeout-minutes: 10
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run ui:build
+      - run: cargo fmt --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo install tauri-driver --locked --version 2.2.0
+      - run: npm run build -- --debug --no-bundle
+      - run: dbus-run-session -- xvfb-run -a -s "-screen 0 1280x900x24" npm run e2e
+        env:
+          SCREENSHOTS: screenshots
+          # There is no graphics card on the runner.
+          WEBKIT_DISABLE_DMABUF_RENDERER: 1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: screenshots, path: screenshots, if-no-files-found: ignore }
+
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, name: linux-x64 }
+          - { os: windows-latest, name: windows-x64 }
+          - { os: macos-latest, name: macos-universal, args: --target universal-apple-darwin }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+        if: runner.os == 'macOS'
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update && sudo apt-get install -y $LINUX_PACKAGES
+        timeout-minutes: 10
+        if: runner.os == 'Linux'
+      - run: npm ci
+      - run: cargo test -p mes-core --locked
+      - run: npm run build -- ${{ matrix.args }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          if-no-files-found: error
+          path: |
+            target/**/release/bundle/**/*.AppImage
+            target/**/release/bundle/**/*.deb
+            target/**/release/bundle/**/*.rpm
+            target/**/release/bundle/**/*.msi
+            target/**/release/bundle/**/*-setup.exe
+            target/**/release/bundle/**/*.dmg
