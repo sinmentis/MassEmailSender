@@ -1,9 +1,0 @@
-[submodule "src/emailAll-simplified"]
-	path = src/EmailAll
-	url = git@github.com:sinmentis/EmailAll-simplified.git
-[submodule "src/Frisbee"]
-	path = src/Frisbee
-	url = git@github.com:sinmentis/frisbee-simplified.git
-[submodule "src/PyHunter"]
-	path = src/PyHunter
-	url = git@github.com:sinmentis/PyHunter-simplified.git
