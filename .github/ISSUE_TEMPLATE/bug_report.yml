@@ -1,0 +1,25 @@
+name: Bug report / 问题反馈
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please remove real email addresses and passwords. 请先去掉真实的邮箱地址和密码。
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, and what happened? / 你做了什么，发生了什么？
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System / 系统
+      options: [Windows, macOS, Linux]
+    validations:
+      required: true
+  - type: input
+    id: provider
+    attributes:
+      label: Mail provider, if it is about sending / 邮箱服务商（与发送有关时）
+      placeholder: Gmail, QQ, 163 …
